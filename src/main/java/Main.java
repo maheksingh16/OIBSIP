@@ -1,16 +1,13 @@
 
 package com.mahek.guessit;
 
-import java.util.Random;
 import java.util.Scanner;
-import java.util.ArrayList;
 
 public class Main {
 
     public static void main(String[] args) {
 
         Scanner scanner = new Scanner(System.in);
-        Random random = new Random();
 
         // Overall score tracking
         int totalRounds = 0;
@@ -26,7 +23,7 @@ public class Main {
 
         System.out.println("Welcome to our game!");
 
-        // Main loop for multiple rounds
+        // Multiple round loop
         while (playAgain) {
 
             totalRounds++;
@@ -43,131 +40,96 @@ public class Main {
                     scanner, "Enter your choice (1-3): ", 1, 3
             );
 
-            // Difficulty settings
-            int maxNumber;
-            int maxAttempts;
-            String difficulty;
+            // Create difficulty object
+            Difficulty selectedDifficulty;
 
             switch (choice) {
 
                 case 1:
-                    difficulty = "Easy";
-                    maxNumber = 50;
-                    maxAttempts = 10;
+                    selectedDifficulty = new Difficulty("Easy", 50, 10);
                     break;
 
                 case 2:
-                    difficulty = "Medium";
-                    maxNumber = 100;
-                    maxAttempts = 7;
+                    selectedDifficulty = new Difficulty("Medium", 100, 7);
+                    break;
+
+                case 3:
+                    selectedDifficulty = new Difficulty("Hard", 200, 5);
                     break;
 
                 default:
-                    difficulty = "Hard";
-                    maxNumber = 200;
-                    maxAttempts = 5;
-                    break;
+                    throw new IllegalArgumentException("Invalid difficulty");
             }
 
-            System.out.println("\nDifficulty: " + difficulty);
-            System.out.println("Guess a number between 1 and " + maxNumber);
-            System.out.println("You have " + maxAttempts + " attempts.");
+            // Create GameEngine object
+            GameEngine game = new GameEngine(selectedDifficulty);
 
-            // Generate random number
-            int secretNumber = random.nextInt(maxNumber) + 1;
+            System.out.println("\nDifficulty: " + game.getDifficultyName());
+            System.out.println("Guess a number between 1 and " + game.getMaxNumber());
+            System.out.println("You have " + game.getMaxAttempts() + " attempts.");
 
-            // Round settings
-            int attempts = 0;
-            boolean guessedCorrectly = false;
+            // Guessing loop
+            while (!game.isGameOver()) {
 
-            // Create a new guess history for this round
-            ArrayList<String> guessHistory = new ArrayList<>();
-
-            // Main guessing loop
-            while (attempts < maxAttempts && !guessedCorrectly) {
-
-                System.out.println("\nAttempt " + (attempts + 1)
-                        + " of " + maxAttempts);
+                System.out.println("\nAttempt " + (game.getAttempts() + 1)
+                        + " of " + game.getMaxAttempts());
 
                 int guess = getValidNumber(
                         scanner,
-                        "Enter your guess (1-" + maxNumber + "): ",
+                        "Enter your guess (1-" + game.getMaxNumber() + "): ",
                         1,
-                        maxNumber
+                        game.getMaxNumber()
                 );
 
-                attempts++;
+                // Send guess to GameEngine
+                String result = game.submitGuess(guess);
 
-                // Compare user's guess
-                if (guess > secretNumber) {
-
-                    System.out.println("Too High! Try a smaller number.");
-
-                    guessHistory.add(guess + " - Too High!");
-
-                } else if (guess < secretNumber) {
-
-                    System.out.println("Too Low! Try a bigger number.");
-
-                    guessHistory.add(guess + " - Too Low!");
-
-                } else {
-
-                    System.out.println("Correct! Congratulations!");
-
-                    guessHistory.add(guess + " - Correct!");
-
-                    guessedCorrectly = true;
-                }
+                System.out.println(result);
             }
 
-            // Update scores
-            if (guessedCorrectly) {
+            // Check final result
+            if (game.isGuessedCorrectly()) {
 
                 wins++;
 
-                System.out.println("\nYOU WON!");
-                System.out.println("Attempts used: " + attempts);
+                System.out.println("\n========== YOU WON! ==========");
+                System.out.println("Attempts used: " + game.getAttempts());
 
             } else {
 
                 losses++;
 
-                System.out.println("\nYOU LOST!");
-                System.out.println("The secret number was: " + secretNumber);
+                System.out.println("\n========== YOU LOST! ==========");
+                System.out.println("The secret number was: " + game.getSecretNumber());
             }
 
             // Round summary
             System.out.println("\n========== ROUND SUMMARY ==========");
             System.out.println("Round Number: " + totalRounds);
-            System.out.println("Difficulty: " + difficulty);
+            System.out.println("Difficulty: " + game.getDifficultyName());
 
-            if (guessedCorrectly) {
-
+            if (game.isGuessedCorrectly()) {
                 System.out.println("Result: Won");
-                System.out.println("Guessed in " + attempts + " attempts.");
-
             } else {
-
                 System.out.println("Result: Lost");
-                System.out.println("Attempts used: " + attempts);
             }
 
-            // Display guess history
+            System.out.println("Attempts Used: " + game.getAttempts());
+
+            // Guess history
             System.out.println("\n========== GUESS HISTORY ==========");
 
-            for (String history : guessHistory) {
-
+            for (String history : game.getGuessHistory()) {
                 System.out.println(history);
             }
 
-            // Current scoreboard
+            // Scoreboard
             System.out.println("\n========== SCOREBOARD ==========");
             System.out.println("Total Rounds: " + totalRounds);
             System.out.println("Rounds Won: " + wins);
             System.out.println("Rounds Lost: " + losses);
 
-            // Play again option
+            // Play again
             System.out.print("\nDo you want to play again? (yes/no): ");
 
             String response = scanner.next();
@@ -187,7 +149,7 @@ public class Main {
                     || response.equalsIgnoreCase("y");
         }
 
-        // Final game summary
+        // Final summary
         System.out.println("\n================================");
         System.out.println("       FINAL GAME SUMMARY");
         System.out.println("================================");
@@ -202,7 +164,7 @@ public class Main {
         scanner.close();
     }
 
-    // Method for input validation
+    // Input validation method
     public static int getValidNumber(
             Scanner scanner,
             String message,
@@ -218,9 +180,7 @@ public class Main {
                 int number = scanner.nextInt();
 
                 if (number >= min && number <= max) {
-
                     return number;
-
                 } else {
 
                     System.out.println("Invalid range! Enter a number between "
